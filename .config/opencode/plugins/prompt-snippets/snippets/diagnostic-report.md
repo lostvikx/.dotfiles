@@ -1,5 +1,5 @@
 ---
-name: Diagnose, Don't Fix
+name: Diagnostic Report
 description: Read-only, report findings and a proposed fix
 placement: append
 ---
