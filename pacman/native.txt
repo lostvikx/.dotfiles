@@ -1,7 +1,6 @@
 7zip
 acpid
 adw-gtk-theme
-aegisub
 alsa-utils
 appstream-glib
 arandr
@@ -26,6 +25,7 @@ brightnessctl
 btop
 chromium
 cronie
+csvlens
 cups
 dhcpcd
 dmenu
@@ -47,10 +47,12 @@ gamescope
 gdu
 gedit
 git
+github-cli
 glow
 gnome-disk-utility
 gnome-themes-extra
 gnu-free-fonts
+google-cloud-cli
 grim
 grub
 gsfonts
@@ -105,6 +107,7 @@ mkvtoolnix-cli
 mpc
 mpd
 mpv
+mypy
 nano
 nautilus
 ncdu
@@ -117,7 +120,9 @@ nsxiv
 nvidia-prime
 nvidia-settings
 nwg-look
+obconf-qt
 onboard
+openbox
 opencv
 os-prober
 otf-font-awesome
@@ -136,9 +141,13 @@ pkgfile
 pkgstats
 playerctl
 polybar
+python-bottleneck
 python-dbus-fast
 python-llfuse
 python-mutagen
+python-numexpr
+python-pandas
+python-pandas-datareader
 python-pefile
 python-pillow
 python-protobuf
@@ -212,6 +221,7 @@ winetricks
 wireless-regdb
 wireplumber
 wl-clipboard
+wl-mirror
 wlr-randr
 wlsunset
 wmctrl
@@ -232,6 +242,7 @@ xorg-xrandr
 xorg-xsetroot
 xsel
 xss-lock
+xterm
 yt-dlp
 yt-dlp-ejs
 zathura
