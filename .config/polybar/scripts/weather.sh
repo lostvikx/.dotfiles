@@ -2,7 +2,6 @@
 
 # Config
 CACHE_DIR="$HOME/.cache/weather"
-WEATHER_CACHE="$CACHE_DIR/weather.json"
 GEO_CACHE="$CACHE_DIR/geo.json"
 CACHE_TTL=30  # minutes
 DEFAULT_CITY="Kharghar"
@@ -18,48 +17,51 @@ for cmd in curl jq; do
     fi
 done
 
-# Usage: ./weather 'Navi Mumbai'
+# Usage: ./weather.sh 'Navi Mumbai'
 location="${1:-$DEFAULT_CITY}"
+location_encoded=$(jq -rn --arg v "$location" '$v|@uri')
+WEATHER_CACHE="$CACHE_DIR/weather_${location_encoded}.json"
 
 # Cache the coords for 30 days.
 if [[ -f "$GEO_CACHE" ]] && \
-   [[ "$(jq -r '.name' "$GEO_CACHE")" == "$location" ]] && \
-   [[ $(find "$GEO_CACHE" -mtime +30 2> /dev/null) ]]; then
-    lat=$(jq -r '.lat' "$GEO_CACHE")
-    lon=$(jq -r '.lon' "$GEO_CACHE")
+   [[ "$(jq -r '.name // empty' "$GEO_CACHE" 2> /dev/null)" == "$location" ]] && \
+   [[ $(find "$GEO_CACHE" -mtime -30 2> /dev/null) ]]; then
+    lat=$(jq -r '.lat // empty' "$GEO_CACHE" 2> /dev/null)
+    lon=$(jq -r '.lon // empty' "$GEO_CACHE" 2> /dev/null)
 else
-    geo_response=$(curl -s --connect-timeout 5 \
-        "https://geocoding-api.open-meteo.com/v1/search?name=${location}&count=1")
+    geo_response=$(curl -sf --connect-timeout 5 --max-time 10 \
+        "https://geocoding-api.open-meteo.com/v1/search?name=${location_encoded}&count=1")
 
-    if [[ $? -ne 0 ]] || [[ -z "$geo_response" ]]; then
-        echo "%{F#707880}N/A%{F-}"
-        exit 1
-    else
-        lat=$(echo "$geo_response" | jq -r ".results[0].latitude // empty")
-        lon=$(echo "$geo_response" | jq -r ".results[0].longitude // empty")
-    fi
+    lat=$(echo "$geo_response" | jq -r '.results[0].latitude // empty' 2> /dev/null)
+    lon=$(echo "$geo_response" | jq -r '.results[0].longitude // empty' 2> /dev/null)
 
-    if [[ -n "$lat" ]]; then
-        echo "{\"name\":\"$location\", \"lat\":\"$lat\", \"lon\":\"$lon\"}" > "$GEO_CACHE"
-    else
+    if [[ -z "$lat" || -z "$lon" ]]; then
         echo "%{F#707880}N/A%{F-}"
         exit 1
     fi
+
+    jq -n --arg name "$location" --arg lat "$lat" --arg lon "$lon" \
+        '{name: $name, lat: $lat, lon: $lon}' > "$GEO_CACHE"
 fi
 
+is_valid_weather() {
+    jq -e '.current_weather | (.temperature != null) and (.weathercode != null) and (.is_day != null)' >/dev/null 2>&1
+}
+
 if [[ -f "$WEATHER_CACHE" ]] && \
-   [[ $(find "$WEATHER_CACHE" -mmin -"$CACHE_TTL") ]]; then
+   [[ $(find "$WEATHER_CACHE" -mmin -"$CACHE_TTL" 2> /dev/null) ]] && \
+   is_valid_weather < "$WEATHER_CACHE"; then
     weather_data=$(cat "$WEATHER_CACHE")
 else
-    weather_data=$(curl -s --connect-timeout 5 \
+    weather_data=$(curl -sf --connect-timeout 5 --max-time 10 \
         "https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&temperature_unit=${UNIT}")
-    
-    if [[ $? -ne 0 ]] || [[ -z "$weather_data" ]]; then
+
+    if ! is_valid_weather <<< "$weather_data"; then
         echo "%{F#707880}N/A%{F-}"
         exit 1
-    else
-        echo "$weather_data" > "$WEATHER_CACHE"
     fi
+
+    echo "$weather_data" > "$WEATHER_CACHE"
 fi
 
 temp=$(echo "$weather_data" | jq -r ".current_weather.temperature")
@@ -75,12 +77,12 @@ get_icon() {
         1|2)        ((is_day==1)) && echo "" || echo "" ;; # Partly Cloudy
         3)          echo "" ;; # Overcast
         45|48)      echo "" ;; # Fog
-        51|53|55)   echo "" ;; # Drizzle
+        51|53|55|56|57)   echo "" ;; # Drizzle
         61|63|65)   echo "" ;; # Rain
         66|67)      echo "" ;; # Freezing Rain
-        71|73|75|77)echo "" ;; # Snow
+        71|73|75|77|85|86)echo "" ;; # Snow
         80|81|82)   echo "" ;; # Showers
-        95|96|99)   echo "" ;; # Thunder
+        95|96|97|99)   echo "" ;; # Thunder
         *)          echo "" ;; # Default
     esac
 }
