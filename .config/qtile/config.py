@@ -4,7 +4,6 @@ import os
 import subprocess
 from collections.abc import Callable
 
-import libqtile.resources
 from helper import get_battery, get_wifi_icon, trim_window_name
 from libqtile import bar, hook, layout, qtile, widget
 from libqtile.backend.wayland.inputs import InputConfig
@@ -21,7 +20,6 @@ from libqtile.config import (
 )
 from libqtile.lazy import lazy
 from libqtile.utils import guess_terminal
-from libqtile.widget import backlight
 
 mod: str = "mod4"  # Super Key
 is_wayland: bool = qtile.core.name == "wayland"
@@ -39,6 +37,8 @@ if is_wayland:
 # Paths
 config_path: str = os.path.expanduser("~/.config")
 local_bin_path: str = os.path.expanduser("~/.local/bin")
+rofi_scripts_path: str = os.path.join(config_path, "rofi", "scripts")
+lockscreen_image: str = os.path.expanduser("~/Pictures/lockscreen.jpg")
 
 
 # Keybindings
@@ -105,7 +105,12 @@ keys: list[Key] = [
         [mod],
         "t",
         lazy.spawn(
-            "flatpak run --command=io.github.alainm23.planify.quick-add io.github.alainm23.planify"
+            [
+                "flatpak",
+                "run",
+                "--command=io.github.alainm23.planify.quick-add",
+                "io.github.alainm23.planify",
+            ]
         ),
         desc="Create a todo in Planify",
     ),
@@ -113,19 +118,19 @@ keys: list[Key] = [
     Key(
         [],
         "XF86AudioMute",
-        lazy.spawn("pamixer --toggle-mute"),
+        lazy.spawn(["pamixer", "--toggle-mute"]),
         desc="Mute audio output",
     ),
     Key(
         [],
         "XF86AudioLowerVolume",
-        lazy.spawn("pamixer --unmute --decrease 5"),
+        lazy.spawn(["pamixer", "--unmute", "--decrease", "5"]),
         desc="Decrease audio output",
     ),
     Key(
         [],
         "XF86AudioRaiseVolume",
-        lazy.spawn("pamixer --unmute --increase 5"),
+        lazy.spawn(["pamixer", "--unmute", "--increase", "5"]),
         desc="Increase audio output",
     ),
     # Screen brightness control.
@@ -133,15 +138,13 @@ keys: list[Key] = [
     Key(
         [],
         "XF86MonBrightnessDown",
-        lazy.spawn("brightnessctl --quiet set 6000-", shell=True),
-        lazy.widget["backlight"].change_backlight(backlight.ChangeDirection.DOWN),
+        lazy.spawn(["brightnessctl", "--quiet", "set", "5%-"]),
         desc="Decrease monitor brightness",
     ),
     Key(
         [],
         "XF86MonBrightnessUp",
-        lazy.spawn("brightnessctl --quiet set +6000", shell=True),
-        lazy.widget["backlight"].change_backlight(backlight.ChangeDirection.UP),
+        lazy.spawn(["brightnessctl", "--quiet", "set", "+5%"]),
         desc="Increase monitor brightness",
     ),
 ]
@@ -152,29 +155,29 @@ if is_wayland:
     screenshot_tool: str = os.path.join(local_bin_path, "screenshot")
     keys.extend(
         [
-            Key([mod], "r", lazy.spawn("fuzzel"), desc="Launch fuzzel menu"),
+            Key([mod], "r", lazy.spawn(["fuzzel"]), desc="Launch fuzzel menu"),
             Key(
                 [mod],
                 "Print",
-                lazy.spawn(f"{screenshot_tool} area", shell=True),
+                lazy.spawn([screenshot_tool, "area"]),
                 desc="Capture area screenshot",
             ),
             Key(
                 [],
                 "Print",
-                lazy.spawn(f"{screenshot_tool} full", shell=True),
+                lazy.spawn([screenshot_tool, "full"]),
                 desc="Capture full screenshot",
             ),
             Key(
                 [mod, "shift"],
                 "Print",
-                lazy.spawn(f"{screenshot_tool} copy", shell=True),
+                lazy.spawn([screenshot_tool, "copy"]),
                 desc="Copy area screenshot",
             ),
             Key(
                 [mod, "control"],
                 "Print",
-                lazy.spawn(f"{screenshot_tool} save-copy", shell=True),
+                lazy.spawn([screenshot_tool, "save-copy"]),
                 desc="Save and copy full screenshot",
             ),
         ]
@@ -185,7 +188,7 @@ if is_wayland:
             Key(
                 [mod],
                 "Escape",
-                lazy.spawn("swaylock -f -i ~/Pictures/lockscreen.jpg", shell=True),
+                lazy.spawn(["swaylock", "-f", "-i", lockscreen_image]),
                 desc="Lockscreen",
             ),
         ]
@@ -194,56 +197,53 @@ else:
     # Menu: rofi
     keys.extend(
         [
-            Key([mod], "r", lazy.spawn("rofi -show drun"), desc="Launch rofi menu"),
+            Key(
+                [mod],
+                "r",
+                lazy.spawn(["rofi", "-show", "drun"]),
+                desc="Launch rofi menu",
+            ),
             Key(
                 [mod, "shift"],
                 "r",
-                lazy.spawn("rofi -show run -no-show-icons"),
+                lazy.spawn(["rofi", "-show", "run", "-no-show-icons"]),
                 desc="Launch rofi to run commands",
             ),
             Key(
                 [mod],
                 "Tab",
-                lazy.spawn("rofi -show window"),
+                lazy.spawn(["rofi", "-show", "window"]),
                 desc="Launch rofi to switch windows",
             ),
             Key(
                 [mod, "shift"],
                 "e",
-                lazy.spawn("rofi -modi emoji -show emoji"),
+                lazy.spawn(["rofi", "-modi", "emoji", "-show", "emoji"]),
                 desc="Launch rofi to pick an emoji",
             ),
             Key(
                 [mod, "shift"],
                 "c",
-                lazy.spawn("rofi -show calc -no-show-match -no-sort", shell=True),
+                lazy.spawn(["rofi", "-show", "calc", "-no-show-match", "-no-sort"]),
                 desc="Launch rofi to perform calculations",
             ),
             # Personal rofi scripts.
             Key(
                 [mod, "shift"],
                 "m",
-                lazy.spawn(
-                    os.path.join(config_path, "rofi", "scripts", "powermenu.sh"),
-                    shell=True,
-                ),
+                lazy.spawn([os.path.join(rofi_scripts_path, "powermenu.sh")]),
                 desc="Launch rofi to manage power",
             ),
             Key(
                 [mod, "shift"],
                 "p",
-                lazy.spawn(
-                    os.path.join(config_path, "rofi", "scripts", "kill.sh"), shell=True
-                ),
+                lazy.spawn([os.path.join(rofi_scripts_path, "kill.sh")]),
                 desc="Launch rofi to kill a process",
             ),
             Key(
                 [mod],
                 "Print",
-                lazy.spawn(
-                    os.path.join(config_path, "rofi", "scripts", "screenshot.sh"),
-                    shell=True,
-                ),
+                lazy.spawn([os.path.join(rofi_scripts_path, "screenshot.sh")]),
                 desc="Launch rofi to take a screenshot",
             ),
         ]
@@ -254,7 +254,7 @@ else:
             Key(
                 [mod],
                 "Escape",
-                lazy.spawn("betterlockscreen --lock dimblur --off 30", shell=True),
+                lazy.spawn(["i3lock", "-i", lockscreen_image]),
                 desc="Lockscreen",
             ),
         ]
@@ -276,57 +276,60 @@ for vt in range(1, 8):
 # Workspaces (Groups)
 groups: list[Group] = []
 
-# TODO: Install wlr-randr
+# Wayland output count is not known at config load; use one screen there.
+n_monitors: int
 if is_wayland:
     n_monitors = 1
 else:
-    n_monitors: int = sum(
-        " connected" in line and "+" in line
-        for line in subprocess.check_output(["xrandr"]).decode().splitlines()
-    )
+    monitors = subprocess.check_output(["xrandr", "--listactivemonitors"], text=True)
+    n_monitors = max(0, len(monitors.splitlines()) - 1)
 
 if n_monitors == 2:
     # Multi-Monitor Setup
     pinned_groups: list[str] = ["12345", "67890"]
     all_groups: str = "".join(pinned_groups)
 
-    groups = [Group(i) for i in all_groups]
+    groups = [
+        Group(name, screen_affinity=screen_idx)
+        for screen_idx, names in enumerate(pinned_groups)
+        for name in names
+    ]
 
     for screen_idx, names in enumerate(pinned_groups):
-        for i in names:
+        for name in names:
             keys.append(
                 Key(
                     [mod],
-                    i,
+                    name,
                     lazy.to_screen(screen_idx),
-                    lazy.group[i].toscreen(toggle=False),
-                    desc=f"Switch monitor and switch to group {i}",
+                    lazy.group[name].toscreen(toggle=False),
+                    desc=f"Switch monitor and switch to group {name}",
                 )
             )
 
     keys.extend(
-        Key([mod, "shift"], i, lazy.window.togroup(i, switch_group=False))
-        for i in all_groups
+        Key([mod, "shift"], name, lazy.window.togroup(name, switch_group=False))
+        for name in all_groups
     )
 else:
-    groups = [Group(str(i)) for i in range(1, 6)]
+    groups = [Group(str(position)) for position in range(1, 6)]
 
-    for i in groups:
+    for group in groups:
         keys.extend(
             [
                 # mod + group number = switch to group
                 Key(
                     [mod],
-                    i.name,
-                    lazy.group[i.name].toscreen(),
-                    desc=f"Switch to group {i.name}",
+                    group.name,
+                    lazy.group[group.name].toscreen(),
+                    desc=f"Switch to group {group.name}",
                 ),
                 # mod + shift + group number = switch to & move focused window to group
                 Key(
                     [mod, "shift"],
-                    i.name,
-                    lazy.window.togroup(i.name, switch_group=True),
-                    desc=f"Switch to & move focused window to group {i.name}",
+                    group.name,
+                    lazy.window.togroup(group.name, switch_group=True),
+                    desc=f"Switch to & move focused window to group {group.name}",
                 ),
             ]
         )
@@ -334,7 +337,11 @@ else:
 
 # Layouts
 border_width: int = 2
-colors: dict = {"primary": "#cba6f7", "secondary": "#fab387", "dark": "#181825"}
+colors: dict[str, str] = {
+    "primary": "#cba6f7",
+    "secondary": "#fab387",
+    "dark": "#181825",
+}
 margin: int = 3
 wrap: bool = False
 
@@ -354,6 +361,7 @@ floating_layout = layout.Floating(
         Match(wm_class="ssh-askpass"),
         Match(title="branchdialog"),
         Match(wm_class="pinentry-gtk"),
+        Match(title="pinentry"),
     ],
     fullscreen_border_width=0,
     max_border_width=0,
@@ -397,7 +405,6 @@ widget_defaults = {
     "padding": margin + 3,
 }
 extension_defaults = widget_defaults.copy()
-logo = os.path.join(os.path.dirname(libqtile.resources.__file__), "logo.png")
 
 mocha = {
     "background": widget_defaults["background"],
@@ -409,88 +416,89 @@ mocha = {
     "disabled": "#6C7086",
 }
 
-separator = widget.Sep(padding=18, linewidth=border_width, foreground=mocha["disabled"])
-menu = widget.TextBox(
-    text="󰣇",
-    foreground=mocha["primary"],
-    padding=6,
-    mouse_callbacks={"Button1": lazy.spawn("fuzzel")},
-)
 
-
-bottom_bar = bar.Bar(
-    widgets=[
-        # menu,
-        widget.GroupBox(
-            active=mocha["foreground"],
-            disable_drag=True,
-            block_highlight_text_color=mocha["primary"],
-            highlight_color=[mocha["background_alt"], "282828"],
-            highlight_method="line",
-            inactive=mocha["disabled"],
-            other_current_screen_border=mocha["disabled"],
-            this_current_screen_border=mocha["primary"],
-            this_screen_border=mocha["primary"],
-            urgent_alert_method="line",
-            urgent_border=mocha["alert"],
-            urgent_text=mocha["alert"],
-            use_mouse_wheel=False,
-        ),
-        separator,
-        widget.WindowName(
-            empty_group_string="No Active Window",
-            parse_text=trim_window_name,
-        ),
-        widget.StatusNotifier(icon_theme="Papirus"),
-        separator,
-        widget.ThermalZone(
-            crit=80,
-            format=" {temp}°C",
-            format_crit=" {temp}°C",
-            high=70,
-            update_interval=60,
-            fgcolor_normal=mocha["foreground"],
-            fgcolor_high=mocha["secondary"],
-            fgcolor_crit=mocha["alert"],
-        ),
-        separator,
-        widget.GenPollText(func=get_wifi_icon, update_interval=60),
-        widget.WlanIw(disconnected_message="No Wi-Fi", format="{essid}"),
-        separator,
-        widget.Backlight(format="󰛩 {percent:2.0%}"),
-        separator,
-        widget.PulseVolume(
-            emoji=False,
-            emoji_list=["󰖁 Mute", "󰕿", "󰖀", "󰕾"],
-            fmt="󰕾 {}",
-            mute_format="Mute",
-        ),
-        separator,
-        widget.GenPollText(func=get_battery, update_interval=60),
-        separator,
-        widget.Clock(format="%a %b %d %H:%M"),
-    ],
-    size=26,
-    margin=[margin, 0, 0, 0],  # Fixed
-)
-
-
-screens = []
-for i in range(n_monitors):
-    screens.append(
-        Screen(
-            top=bar.Gap(margin),
-            right=bar.Gap(margin),
-            bottom=bottom_bar if is_wayland else bar.Gap(margin),
-            left=bar.Gap(margin),
-        )
+def make_bar() -> bar.Bar:
+    separator = widget.Sep(
+        padding=18, linewidth=border_width, foreground=mocha["disabled"]
+    )
+    return bar.Bar(
+        widgets=[
+            widget.GroupBox(
+                active=mocha["foreground"],
+                disable_drag=True,
+                block_highlight_text_color=mocha["primary"],
+                highlight_color=[mocha["background_alt"], "#282828"],
+                highlight_method="line",
+                inactive=mocha["disabled"],
+                other_current_screen_border=mocha["disabled"],
+                this_current_screen_border=mocha["primary"],
+                this_screen_border=mocha["primary"],
+                urgent_alert_method="line",
+                urgent_border=mocha["alert"],
+                urgent_text=mocha["alert"],
+                use_mouse_wheel=False,
+            ),
+            separator,
+            widget.WindowName(
+                empty_group_string="No Active Window",
+                parse_text=trim_window_name,
+            ),
+            widget.StatusNotifier(icon_theme="Papirus"),
+            separator,
+            widget.ThermalZone(
+                crit=80,
+                format=" {temp}°C",
+                format_crit=" {temp}°C",
+                high=70,
+                update_interval=60,
+                fgcolor_normal=mocha["foreground"],
+                fgcolor_high=mocha["secondary"],
+                fgcolor_crit=mocha["alert"],
+            ),
+            separator,
+            widget.GenPollText(func=get_wifi_icon, update_interval=60),
+            widget.WlanIw(
+                disconnected_message="No Wi-Fi",
+                format="{essid}",
+                update_interval=10,
+            ),
+            separator,
+            widget.Backlight(
+                format="󰛩 {percent:2.0%}",
+                change_command="brightnessctl --quiet set {0:.0f}%",
+                step=5,
+            ),
+            separator,
+            widget.PulseVolume(
+                mute_format="󰖁 Mute",
+                unmute_format="󰕾 {volume}%",
+                step=5,
+            ),
+            separator,
+            widget.GenPollText(func=get_battery, update_interval=60),
+            separator,
+            widget.Clock(format="%a %b %d %H:%M"),
+        ],
+        size=26,
+        margin=[margin, 0, 0, 0],
     )
 
-fake_screens: list[Screen]
-generate_screens: Callable[[list[Output]], list[Screen]]
+
+screens: list[Screen] = [
+    Screen(
+        top=bar.Gap(margin),
+        right=bar.Gap(margin),
+        bottom=make_bar() if is_wayland else bar.Gap(margin),
+        left=bar.Gap(margin),
+    )
+    for _ in range(n_monitors)
+]
+
+fake_screens: list[Screen] | None = None
+generate_screens: Callable[[list[Output]], list[Screen]] | None = None
 
 # Mouse Controls
-mouse: list = [
+mouse: list[Drag | Click] = [
     # Drag floating window with mod + left mouse button hold.
     Drag(
         [mod],
@@ -518,6 +526,7 @@ auto_fullscreen: bool = True
 focus_on_window_activation: str = "smart"
 focus_previous_on_window_remove: bool = False
 reconfigure_screens: bool = True
+screen_change_debounce_timeout: int = 1
 auto_minimize: bool = True
 
 
@@ -543,7 +552,7 @@ idle_inhibitors: list[IdleInhibitor] = []
 
 
 @hook.subscribe.startup_once
-def autostart():
+def autostart() -> None:
     autostart_script: str
     if is_wayland:
         autostart_script = os.path.join(

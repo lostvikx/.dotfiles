@@ -1,9 +1,13 @@
 import subprocess
 
 
-def get_wifi_icon():
+def get_wifi_icon() -> str:
     try:
-        output = subprocess.check_output("iw dev wlan0 link", shell=True).decode()
+        output = subprocess.check_output(
+            ["iw", "dev", "wlan0", "link"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        )
 
         if "signal" not in output:
             return "󰤯"
@@ -24,13 +28,13 @@ def get_wifi_icon():
         else:
             icon = "󰤯"
 
-        return f"{icon}"
+        return icon
 
-    except Exception:
+    except (OSError, subprocess.SubprocessError, ValueError):
         return "󰤭"
 
 
-def get_battery():
+def get_battery() -> str:
     try:
         base = "/sys/class/power_supply/BAT0/"
 
@@ -60,7 +64,7 @@ def get_battery():
 
         return f"{icon} {percent}%"
 
-    except Exception:
+    except (OSError, ValueError):
         return "󰂃"
 
 
@@ -72,30 +76,3 @@ def trim_window_name(text: str) -> str:
         return text[:47] + "..."
 
     return text
-
-
-def get_volume():
-    try:
-        vol = int(subprocess.check_output(["pamixer", "--get-volume"]).decode().strip())
-
-        mute = (
-            subprocess.check_output(["pamixer", "--get-mute"]).decode().strip()
-            == "true"
-        )
-
-        if mute:
-            return "󰖁 Mute"
-
-        if vol == 0:
-            icon = "󰕿"
-        elif vol < 30:
-            icon = "󰖀"
-        elif vol < 70:
-            icon = "󰕾"
-        else:
-            icon = "󰕾"
-
-        return f"{icon} {vol}%"
-
-    except Exception:
-        return "?"
