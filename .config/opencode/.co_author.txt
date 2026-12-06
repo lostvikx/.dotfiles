@@ -1,0 +1,3 @@
+## Git Commit Guidelines
+
+When creating git commits, always append a co-author to the end of the commit message after a blank line: "Co-Authored-By: OpenCode <noreply@opencode.ai>"
