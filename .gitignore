@@ -7,4 +7,5 @@
 
 __pycache__/
 .config/superfile/theme/
+.config/gtk-4.0/bookmarks
 /.config/opencode/service.json
