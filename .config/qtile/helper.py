@@ -1,4 +1,16 @@
+import re
 import subprocess
+
+_POLYBAR_TAG = re.compile(r"%\{[^}]*\}")
+
+
+def parse_weather_output(output: str) -> str:
+    lines = [line for line in output.splitlines() if line.strip()]
+    if not lines:
+        return "N/A"
+
+    text = _POLYBAR_TAG.sub("", lines[-1]).strip()
+    return text or "N/A"
 
 
 def get_wifi_icon() -> str:

@@ -4,7 +4,12 @@ import os
 import subprocess
 from collections.abc import Callable
 
-from helper import get_battery, get_wifi_icon, trim_window_name
+from helper import (
+    get_battery,
+    get_wifi_icon,
+    parse_weather_output,
+    trim_window_name,
+)
 from libqtile import bar, hook, layout, qtile, widget
 from libqtile.backend.wayland.inputs import InputConfig
 from libqtile.config import (
@@ -38,6 +43,7 @@ if is_wayland:
 config_path: str = os.path.expanduser("~/.config")
 local_bin_path: str = os.path.expanduser("~/.local/bin")
 rofi_scripts_path: str = os.path.join(config_path, "rofi", "scripts")
+weather_script: str = os.path.join(config_path, "polybar", "scripts", "weather.sh")
 lockscreen_image: str = os.path.expanduser("~/Pictures/lockscreen.jpg")
 
 
@@ -444,6 +450,12 @@ def make_bar() -> bar.Bar:
                 parse_text=trim_window_name,
             ),
             widget.StatusNotifier(icon_theme="Papirus"),
+            separator,
+            widget.GenPollCommand(
+                cmd=[weather_script],
+                parse=parse_weather_output,
+                update_interval=1020,
+            ),
             separator,
             widget.ThermalZone(
                 crit=80,
