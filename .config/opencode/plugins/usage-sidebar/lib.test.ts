@@ -1,0 +1,105 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+import { formatUsage, relativeReset } from "./lib.ts"
+import type { GoUsage } from "./lib.ts"
+
+const NOW = 1_700_000_000_000
+const MIN = 60000
+const HOUR = 60 * MIN
+const DAY = 24 * HOUR
+
+const go: GoUsage = {
+  rolling: { percent: 2, limited: false, resetsAt: NOW + 4 * HOUR + 17 * MIN },
+  weekly: { percent: 16, limited: false, resetsAt: NOW + 5 * DAY + 5 * HOUR },
+  monthly: { percent: 73, limited: false, resetsAt: NOW + 12 * DAY + 23 * HOUR },
+}
+
+test("formats two zero-padded units, dropping seconds", () => {
+  assert.equal(relativeReset(NOW + 12 * DAY + 23 * HOUR + 59_000, NOW), "12d 23h")
+  assert.equal(relativeReset(NOW + 12 * DAY + 20 * HOUR, NOW), "12d 20h")
+  assert.equal(relativeReset(NOW + 5 * DAY + 2 * HOUR, NOW), "05d 02h")
+  assert.equal(relativeReset(NOW + DAY, NOW), "01d 00h")
+  assert.equal(relativeReset(NOW + 25 * HOUR, NOW), "01d 01h")
+  assert.equal(relativeReset(NOW + 4 * HOUR + 17 * MIN + 30_000, NOW), "04h 17m")
+  assert.equal(relativeReset(NOW + HOUR + 40 * MIN, NOW), "01h 40m")
+  assert.equal(relativeReset(NOW + HOUR, NOW), "01h 00m")
+  assert.equal(relativeReset(NOW + 45 * MIN, NOW), "00h 45m")
+  assert.equal(relativeReset(NOW + 30_000, NOW), "00h 00m")
+})
+
+test("clamps past resets at zero", () => {
+  assert.equal(relativeReset(NOW - HOUR, NOW), "00h 00m")
+  assert.equal(relativeReset(NOW, NOW), "00h 00m")
+})
+
+test("renders one bare row per window, no prose", () => {
+  const rows = formatUsage(go, NOW)
+  assert.deepEqual(rows, [
+    { label: "5-hour", percentText: "02%", timeText: "04h 17m" },
+    { label: "Weekly", percentText: "16%", timeText: "05d 05h" },
+    { label: "Monthly", percentText: "73%", timeText: "12d 23h" },
+  ])
+  const text = rows.map((row) => `${row.label} ${row.percentText} ${row.timeText}`).join("\n")
+  assert.ok(!text.includes("Resets in"))
+  assert.ok(!text.includes("used"))
+})
+
+test("rounds fractional percent, keeps integers as returned", () => {
+  const fractional = { ...go, rolling: { ...go.rolling, percent: 2.6 } }
+  assert.equal(formatUsage(fractional, NOW)[0]?.percentText, "03%")
+  assert.equal(formatUsage(go, NOW)[0]?.percentText, "02%")
+})
+
+test("zero-pads percent to two digits, 100% stays full width", () => {
+  const edge: GoUsage = {
+    rolling: { percent: 0, limited: false, resetsAt: NOW + 45 * MIN },
+    weekly: { percent: 100, limited: true, resetsAt: NOW + 5 * DAY + 5 * HOUR },
+    monthly: { percent: 5, limited: false, resetsAt: NOW + 12 * DAY + 20 * HOUR },
+  }
+  assert.deepEqual(formatUsage(edge, NOW), [
+    { label: "5-hour", percentText: "00%", timeText: "00h 45m" },
+    { label: "Weekly", percentText: "100%", timeText: "05d 05h" },
+    { label: "Monthly", percentText: "05%", timeText: "12d 20h" },
+  ])
+})
+
+test("renders nothing without Go usage", () => {
+  assert.deepEqual(formatUsage(undefined, NOW), [])
+  assert.deepEqual(formatUsage(null, NOW), [])
+  assert.deepEqual(
+    formatUsage({ ...go, rolling: undefined as unknown as GoUsage["rolling"] }, NOW),
+    [
+      { label: "Weekly", percentText: "16%", timeText: "05d 05h" },
+      { label: "Monthly", percentText: "73%", timeText: "12d 23h" },
+    ],
+  )
+})
+
+test("drops meters with non-finite percent or resetsAt", () => {
+  const nanPercent = formatUsage({ ...go, rolling: { ...go.rolling, percent: NaN } }, NOW)
+  assert.deepEqual(nanPercent, [
+    { label: "Weekly", percentText: "16%", timeText: "05d 05h" },
+    { label: "Monthly", percentText: "73%", timeText: "12d 23h" },
+  ])
+  assert.ok(!JSON.stringify(nanPercent).includes("NaN"))
+
+  assert.deepEqual(formatUsage({ ...go, weekly: { ...go.weekly, resetsAt: Infinity } }, NOW), [
+    { label: "5-hour", percentText: "02%", timeText: "04h 17m" },
+    { label: "Monthly", percentText: "73%", timeText: "12d 23h" },
+  ])
+  assert.deepEqual(formatUsage({ ...go, monthly: { ...go.monthly, percent: Infinity } }, NOW), [
+    { label: "5-hour", percentText: "02%", timeText: "04h 17m" },
+    { label: "Weekly", percentText: "16%", timeText: "05d 05h" },
+  ])
+  assert.deepEqual(
+    formatUsage(
+      {
+        rolling: { ...go.rolling, percent: NaN },
+        weekly: { ...go.weekly, resetsAt: NaN },
+        monthly: { ...go.monthly, resetsAt: -Infinity },
+      },
+      NOW,
+    ),
+    [],
+  )
+})
