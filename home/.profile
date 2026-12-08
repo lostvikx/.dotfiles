@@ -31,7 +31,7 @@ if [ "$XDG_SESSION_TYPE" = "wayland" ]; then
     export MOZ_REMOTE_DEBUGGING_AGENT=1
     export CLUTTER_BACKEND=wayland
     export SDL_VIDEODRIVER=wayland
-    export XDG_CURRENT_DESKTOP=wlroots
+    export XDG_CURRENT_DESKTOP=qtile
     export _JAVA_AWT_WM_NONREPARENTING=1
 fi
 
