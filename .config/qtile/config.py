@@ -476,14 +476,14 @@ def make_bar() -> bar.Bar:
             ),
             separator,
             widget.Backlight(
-                format="󰛩 {percent:2.0%}",
+                format="󰛩 {percent:03.0%}",
                 change_command="brightnessctl --quiet set {0:.0f}%",
                 step=5,
             ),
             separator,
             widget.PulseVolume(
                 mute_format="󰖁 Mute",
-                unmute_format="󰕾 {volume}%",
+                unmute_format="󰕾 {volume:02}%",
                 step=5,
             ),
             separator,
