@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { formatUsage, relativeReset } from "./lib.ts"
+import { formatUsage, labelTone, relativeReset } from "./lib.ts"
 import type { GoUsage } from "./lib.ts"
 
 const NOW = 1_700_000_000_000
@@ -35,9 +35,9 @@ test("clamps past resets at zero", () => {
 test("renders one bare row per window, no prose", () => {
   const rows = formatUsage(go, NOW)
   assert.deepEqual(rows, [
-    { label: "5-hour", percentText: "02%", timeText: "04h 17m" },
-    { label: "Weekly", percentText: "16%", timeText: "05d 05h" },
-    { label: "Monthly", percentText: "73%", timeText: "12d 23h" },
+    { label: "5-hour", percent: 2, percentText: "02%", timeText: "04h 17m" },
+    { label: "Weekly", percent: 16, percentText: "16%", timeText: "05d 05h" },
+    { label: "Monthly", percent: 73, percentText: "73%", timeText: "12d 23h" },
   ])
   const text = rows.map((row) => `${row.label} ${row.percentText} ${row.timeText}`).join("\n")
   assert.ok(!text.includes("Resets in"))
@@ -57,9 +57,9 @@ test("zero-pads percent to two digits, 100% stays full width", () => {
     monthly: { percent: 5, limited: false, resetsAt: NOW + 12 * DAY + 20 * HOUR },
   }
   assert.deepEqual(formatUsage(edge, NOW), [
-    { label: "5-hour", percentText: "00%", timeText: "00h 45m" },
-    { label: "Weekly", percentText: "100%", timeText: "05d 05h" },
-    { label: "Monthly", percentText: "05%", timeText: "12d 20h" },
+    { label: "5-hour", percent: 0, percentText: "00%", timeText: "00h 45m" },
+    { label: "Weekly", percent: 100, percentText: "100%", timeText: "05d 05h" },
+    { label: "Monthly", percent: 5, percentText: "05%", timeText: "12d 20h" },
   ])
 })
 
@@ -69,8 +69,8 @@ test("renders nothing without Go usage", () => {
   assert.deepEqual(
     formatUsage({ ...go, rolling: undefined as unknown as GoUsage["rolling"] }, NOW),
     [
-      { label: "Weekly", percentText: "16%", timeText: "05d 05h" },
-      { label: "Monthly", percentText: "73%", timeText: "12d 23h" },
+      { label: "Weekly", percent: 16, percentText: "16%", timeText: "05d 05h" },
+      { label: "Monthly", percent: 73, percentText: "73%", timeText: "12d 23h" },
     ],
   )
 })
@@ -78,18 +78,18 @@ test("renders nothing without Go usage", () => {
 test("drops meters with non-finite percent or resetsAt", () => {
   const nanPercent = formatUsage({ ...go, rolling: { ...go.rolling, percent: NaN } }, NOW)
   assert.deepEqual(nanPercent, [
-    { label: "Weekly", percentText: "16%", timeText: "05d 05h" },
-    { label: "Monthly", percentText: "73%", timeText: "12d 23h" },
+    { label: "Weekly", percent: 16, percentText: "16%", timeText: "05d 05h" },
+    { label: "Monthly", percent: 73, percentText: "73%", timeText: "12d 23h" },
   ])
   assert.ok(!JSON.stringify(nanPercent).includes("NaN"))
 
   assert.deepEqual(formatUsage({ ...go, weekly: { ...go.weekly, resetsAt: Infinity } }, NOW), [
-    { label: "5-hour", percentText: "02%", timeText: "04h 17m" },
-    { label: "Monthly", percentText: "73%", timeText: "12d 23h" },
+    { label: "5-hour", percent: 2, percentText: "02%", timeText: "04h 17m" },
+    { label: "Monthly", percent: 73, percentText: "73%", timeText: "12d 23h" },
   ])
   assert.deepEqual(formatUsage({ ...go, monthly: { ...go.monthly, percent: Infinity } }, NOW), [
-    { label: "5-hour", percentText: "02%", timeText: "04h 17m" },
-    { label: "Weekly", percentText: "16%", timeText: "05d 05h" },
+    { label: "5-hour", percent: 2, percentText: "02%", timeText: "04h 17m" },
+    { label: "Weekly", percent: 16, percentText: "16%", timeText: "05d 05h" },
   ])
   assert.deepEqual(
     formatUsage(
@@ -102,4 +102,27 @@ test("drops meters with non-finite percent or resetsAt", () => {
     ),
     [],
   )
+})
+
+test("label tone thresholds on the rounded display percent", () => {
+  assert.equal(labelTone(0), "base")
+  assert.equal(labelTone(70), "base")
+  assert.equal(labelTone(71), "warning")
+  assert.equal(labelTone(89), "warning")
+  assert.equal(labelTone(90), "error")
+  assert.equal(labelTone(100), "error")
+  // Fractional input rounds first, matching the displayed percent.
+  assert.equal(labelTone(70.4), "base")
+  assert.equal(labelTone(70.5), "warning")
+  assert.equal(labelTone(89.4), "warning")
+  assert.equal(labelTone(90.4), "error")
+})
+
+test("rows carry the rounded numeric percent for tone colouring", () => {
+  const rows = formatUsage(
+    { ...go, monthly: { ...go.monthly, percent: 90.4 } },
+    NOW,
+  )
+  assert.equal(rows[2]?.percent, 90)
+  assert.equal(labelTone(rows[2]!.percent), "error")
 })

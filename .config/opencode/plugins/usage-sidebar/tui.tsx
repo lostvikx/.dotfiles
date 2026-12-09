@@ -1,6 +1,6 @@
 import { Plugin } from "@opencode/plugin/tui"
 import { For, Show, createSignal } from "solid-js"
-import { formatUsage } from "./lib"
+import { formatUsage, labelTone } from "./lib"
 import type { GoUsage, UsageRow } from "./lib"
 
 export default Plugin.define({
@@ -34,6 +34,11 @@ export default Plugin.define({
       render: () => {
         const bright = context.theme.text.base
         const muted = context.theme.text.muted
+        const toneFg = {
+          base: bright,
+          warning: context.theme.text.feedback.warning.base,
+          error: context.theme.text.feedback.error.base,
+        }
         return (
           <Show when={rows().length}>
             <box flexDirection="column">
@@ -43,7 +48,7 @@ export default Plugin.define({
               <For each={rows()}>
                 {(row) => (
                   <box flexDirection="row">
-                    <text fg={bright} flexGrow={1} flexShrink={1} minWidth={0}>
+                    <text fg={toneFg[labelTone(row.percent)]} flexGrow={1} flexShrink={1} minWidth={0}>
                       {row.label}
                     </text>
                     <box flexDirection="row" gap={1}>

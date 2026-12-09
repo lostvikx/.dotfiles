@@ -12,8 +12,19 @@ export type GoUsage = {
 
 export type UsageRow = {
   label: string
+  percent: number
   percentText: string
   timeText: string
+}
+
+export type LabelTone = "base" | "warning" | "error"
+
+// Tone from the rounded display percent, so label colour matches the shown value.
+export function labelTone(percent: number): LabelTone {
+  const rounded = Math.round(percent)
+  if (rounded >= 90) return "error"
+  if (rounded > 70) return "warning"
+  return "base"
 }
 
 const pad2 = (value: number) => String(value).padStart(2, "0")
@@ -42,6 +53,7 @@ export function formatUsage(go: GoUsage | null | undefined, now: number): UsageR
     )
     .map(([label, meter]) => ({
       label,
+      percent: Math.round(meter.percent),
       percentText: `${pad2(Math.round(meter.percent))}%`,
       timeText: relativeReset(meter.resetsAt, now),
     }))
