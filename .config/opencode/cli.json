@@ -21,9 +21,11 @@
     "scrollbar": false,
     "thinking": "hide",
     "grouping": "auto",
-    "verbosity": "medium",
+    "verbosity": "low",
     "new_location": "launch",
-    "permissions": "prompt"
+    "permissions": "prompt",
+    "image_preview": true,
+    "submit_scroll": "bottom"
   },
   "cursor": {
     "blinking": false
@@ -32,8 +34,9 @@
   "mouse": true,
   "tabs": {
     "mode": "auto",
-    "layout": "horizontal",
-    "indicators": "status"
+    "layout": "vertical",
+    "indicators": "status",
+    "scope": "cwd"
   },
   "prompt": {
     "paste": "compact",
