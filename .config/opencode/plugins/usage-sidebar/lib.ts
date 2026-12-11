@@ -28,9 +28,9 @@ export function labelTone(percent: number): LabelTone {
 
 const pad2 = (value: number) => String(value).padStart(2, "0")
 
-// Always two units, zero-padded, seconds dropped, clamped at zero.
+// Always two units, zero-padded, seconds rounded up, clamped at zero.
 export function relativeReset(resetsAt: number, now: number): string {
-  const minutes = Math.floor(Math.max(0, resetsAt - now) / 60000)
+  const minutes = Math.ceil(Math.max(0, resetsAt - now) / 60000)
   const days = Math.floor(minutes / 1440)
   const hours = Math.floor((minutes % 1440) / 60)
   const rest = minutes % 60

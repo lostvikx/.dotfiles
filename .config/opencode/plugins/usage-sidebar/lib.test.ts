@@ -14,17 +14,26 @@ const go: GoUsage = {
   monthly: { percent: 73, limited: false, resetsAt: NOW + 12 * DAY + 23 * HOUR },
 }
 
-test("formats two zero-padded units, dropping seconds", () => {
+test("formats two zero-padded units, rounding seconds up", () => {
   assert.equal(relativeReset(NOW + 12 * DAY + 23 * HOUR + 59_000, NOW), "12d 23h")
   assert.equal(relativeReset(NOW + 12 * DAY + 20 * HOUR, NOW), "12d 20h")
   assert.equal(relativeReset(NOW + 5 * DAY + 2 * HOUR, NOW), "05d 02h")
   assert.equal(relativeReset(NOW + DAY, NOW), "01d 00h")
   assert.equal(relativeReset(NOW + 25 * HOUR, NOW), "01d 01h")
-  assert.equal(relativeReset(NOW + 4 * HOUR + 17 * MIN + 30_000, NOW), "04h 17m")
+  assert.equal(relativeReset(NOW + 4 * HOUR + 17 * MIN + 30_000, NOW), "04h 18m")
   assert.equal(relativeReset(NOW + HOUR + 40 * MIN, NOW), "01h 40m")
   assert.equal(relativeReset(NOW + HOUR, NOW), "01h 00m")
   assert.equal(relativeReset(NOW + 45 * MIN, NOW), "00h 45m")
-  assert.equal(relativeReset(NOW + 30_000, NOW), "00h 00m")
+  assert.equal(relativeReset(NOW + 30_000, NOW), "00h 01m")
+})
+
+test("shows the full window just after it starts", () => {
+  assert.equal(relativeReset(NOW + 5 * HOUR - 59_000, NOW), "05h 00m")
+  assert.equal(relativeReset(NOW + 5 * HOUR - 61_000, NOW), "04h 59m")
+  assert.equal(relativeReset(NOW + 7 * DAY - 30_000, NOW), "07d 00h")
+  assert.equal(relativeReset(NOW + 7 * DAY - 61_000, NOW), "06d 23h")
+  assert.equal(relativeReset(NOW + 12 * DAY + 23 * HOUR - 30_000, NOW), "12d 23h")
+  assert.equal(relativeReset(NOW + 12 * DAY + 23 * HOUR - 61_000, NOW), "12d 22h")
 })
 
 test("clamps past resets at zero", () => {
