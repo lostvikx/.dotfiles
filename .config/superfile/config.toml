@@ -204,8 +204,8 @@ webm = "mpv"
 avi = "mpv"
 
 # Text
-txt = "vim"
-md = "vim"
+txt = "mousepad"
+md = "mousepad"
 
 # Archives
 zip = "file-roller"
