@@ -34,32 +34,34 @@ export default Plugin.define({
       render: () => {
         const bright = context.theme.text.base
         const muted = context.theme.text.muted
-        const toneFg = {
+        const track = context.theme.background.raised.high
+        const toneBg = {
           base: bright,
           warning: context.theme.text.feedback.warning.base,
           error: context.theme.text.feedback.error.base,
         }
         return (
           <Show when={rows().length}>
-            <box flexDirection="column">
+            <box flexDirection="column" gap={1}>
               <text fg={bright}>
                 <b>OpenCode Go</b>
               </text>
               <For each={rows()}>
                 {(row) => (
-                  <box flexDirection="row">
-                    <text fg={toneFg[labelTone(row.percent)]} flexGrow={1} flexShrink={1} minWidth={0}>
+                  <box flexDirection="row" gap={2}>
+                    <text fg={bright} width={8} minWidth={8} flexShrink={0}>
                       {row.label}
                     </text>
-                    <box flexDirection="row" gap={1}>
-                      <text fg={muted} width={4} minWidth={4} flexShrink={0} textAlign="right">
-                        {row.percentText}
-                      </text>
-                      <text fg={muted} flexShrink={0}>·</text>
-                      <text fg={muted} width={7} minWidth={7} flexShrink={0} textAlign="right">
-                        {row.timeText}
-                      </text>
+                    <box flexGrow={1} flexBasis={0} height={1} backgroundColor={track}>
+                      <box
+                        height={1}
+                        width={`${Math.min(100, Math.max(0, row.percent))}%`}
+                        backgroundColor={toneBg[labelTone(row.percent)]}
+                      />
                     </box>
+                    <text fg={muted} width={7} minWidth={7} flexShrink={0} textAlign="right">
+                      {row.timeText}
+                    </text>
                   </box>
                 )}
               </For>

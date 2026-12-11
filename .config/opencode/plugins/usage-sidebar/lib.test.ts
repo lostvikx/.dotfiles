@@ -35,31 +35,31 @@ test("clamps past resets at zero", () => {
 test("renders one bare row per window, no prose", () => {
   const rows = formatUsage(go, NOW)
   assert.deepEqual(rows, [
-    { label: "5-hour", percent: 2, percentText: "02%", timeText: "04h 17m" },
-    { label: "Weekly", percent: 16, percentText: "16%", timeText: "05d 05h" },
-    { label: "Monthly", percent: 73, percentText: "73%", timeText: "12d 23h" },
+    { label: "Session", percent: 2, timeText: "04h 17m" },
+    { label: "Weekly", percent: 16, timeText: "05d 05h" },
+    { label: "Monthly", percent: 73, timeText: "12d 23h" },
   ])
-  const text = rows.map((row) => `${row.label} ${row.percentText} ${row.timeText}`).join("\n")
+  const text = rows.map((row) => `${row.label} ${row.percent} ${row.timeText}`).join("\n")
   assert.ok(!text.includes("Resets in"))
   assert.ok(!text.includes("used"))
 })
 
 test("rounds fractional percent, keeps integers as returned", () => {
   const fractional = { ...go, rolling: { ...go.rolling, percent: 2.6 } }
-  assert.equal(formatUsage(fractional, NOW)[0]?.percentText, "03%")
-  assert.equal(formatUsage(go, NOW)[0]?.percentText, "02%")
+  assert.equal(formatUsage(fractional, NOW)[0]?.percent, 3)
+  assert.equal(formatUsage(go, NOW)[0]?.percent, 2)
 })
 
-test("zero-pads percent to two digits, 100% stays full width", () => {
+test("keeps 0 and 100 percent as-is for the bar", () => {
   const edge: GoUsage = {
     rolling: { percent: 0, limited: false, resetsAt: NOW + 45 * MIN },
     weekly: { percent: 100, limited: true, resetsAt: NOW + 5 * DAY + 5 * HOUR },
     monthly: { percent: 5, limited: false, resetsAt: NOW + 12 * DAY + 20 * HOUR },
   }
   assert.deepEqual(formatUsage(edge, NOW), [
-    { label: "5-hour", percent: 0, percentText: "00%", timeText: "00h 45m" },
-    { label: "Weekly", percent: 100, percentText: "100%", timeText: "05d 05h" },
-    { label: "Monthly", percent: 5, percentText: "05%", timeText: "12d 20h" },
+    { label: "Session", percent: 0, timeText: "00h 45m" },
+    { label: "Weekly", percent: 100, timeText: "05d 05h" },
+    { label: "Monthly", percent: 5, timeText: "12d 20h" },
   ])
 })
 
@@ -69,8 +69,8 @@ test("renders nothing without Go usage", () => {
   assert.deepEqual(
     formatUsage({ ...go, rolling: undefined as unknown as GoUsage["rolling"] }, NOW),
     [
-      { label: "Weekly", percent: 16, percentText: "16%", timeText: "05d 05h" },
-      { label: "Monthly", percent: 73, percentText: "73%", timeText: "12d 23h" },
+      { label: "Weekly", percent: 16, timeText: "05d 05h" },
+      { label: "Monthly", percent: 73, timeText: "12d 23h" },
     ],
   )
 })
@@ -78,18 +78,18 @@ test("renders nothing without Go usage", () => {
 test("drops meters with non-finite percent or resetsAt", () => {
   const nanPercent = formatUsage({ ...go, rolling: { ...go.rolling, percent: NaN } }, NOW)
   assert.deepEqual(nanPercent, [
-    { label: "Weekly", percent: 16, percentText: "16%", timeText: "05d 05h" },
-    { label: "Monthly", percent: 73, percentText: "73%", timeText: "12d 23h" },
+    { label: "Weekly", percent: 16, timeText: "05d 05h" },
+    { label: "Monthly", percent: 73, timeText: "12d 23h" },
   ])
   assert.ok(!JSON.stringify(nanPercent).includes("NaN"))
 
   assert.deepEqual(formatUsage({ ...go, weekly: { ...go.weekly, resetsAt: Infinity } }, NOW), [
-    { label: "5-hour", percent: 2, percentText: "02%", timeText: "04h 17m" },
-    { label: "Monthly", percent: 73, percentText: "73%", timeText: "12d 23h" },
+    { label: "Session", percent: 2, timeText: "04h 17m" },
+    { label: "Monthly", percent: 73, timeText: "12d 23h" },
   ])
   assert.deepEqual(formatUsage({ ...go, monthly: { ...go.monthly, percent: Infinity } }, NOW), [
-    { label: "5-hour", percent: 2, percentText: "02%", timeText: "04h 17m" },
-    { label: "Weekly", percent: 16, percentText: "16%", timeText: "05d 05h" },
+    { label: "Session", percent: 2, timeText: "04h 17m" },
+    { label: "Weekly", percent: 16, timeText: "05d 05h" },
   ])
   assert.deepEqual(
     formatUsage(
