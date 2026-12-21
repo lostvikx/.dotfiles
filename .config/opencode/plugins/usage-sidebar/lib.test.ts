@@ -41,6 +41,12 @@ test("clamps past resets at zero", () => {
   assert.equal(relativeReset(NOW, NOW), "00h 00m")
 })
 
+test("clamps non-finite reset inputs at zero", () => {
+  assert.equal(relativeReset(NaN, NOW), "00h 00m")
+  assert.equal(relativeReset(Infinity, NOW), "00h 00m")
+  assert.equal(relativeReset(NOW + HOUR, NaN), "00h 00m")
+})
+
 test("renders one bare row per window, no prose", () => {
   const rows = formatUsage(go, NOW)
   assert.deepEqual(rows, [
