@@ -104,6 +104,7 @@ mangohud
 maven
 mediainfo
 mkvtoolnix-cli
+mousepad
 mpc
 mpd
 mpv
@@ -172,6 +173,7 @@ rofi-emoji
 rsync
 rtkit
 sassc
+shellcheck
 slurp
 sof-firmware
 speech-dispatcher
@@ -213,6 +215,7 @@ vnstat
 vulkan-headers
 vulkan-intel
 vulkan-tools
+wf-recorder
 wget
 wine-gecko
 wine-mono
