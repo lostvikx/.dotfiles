@@ -8,6 +8,5 @@ nvidia-580xx-utils
 opencl-nvidia-580xx
 python-pulsectl
 python-pulsectl-asyncio
-python-pywlroots
 vscodium-bin
 vscodium-bin-debug
