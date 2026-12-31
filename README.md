@@ -1,4 +1,4 @@
-# dotfiles
+# Dotfiles - Config Files
 
 My personal [Arch Linux](https://archlinux.org/) configuration, managed with
 [GNU Stow](https://www.gnu.org/software/stow/).
