@@ -21,13 +21,16 @@
 ## Skills
 
 - Load the matching skill before starting a task when one exists; do not reinvent its workflow.
-- Use `brainstorming` before creative or non-trivial new work, `tdd` and `karpathy-guidelines` when building or fixing, and `code-review` before reviewing changes.
-- Use `frontend-design` and `web-design-guidelines` for UI work, `git-commit` for commits, and domain skills (e.g. `pdf`, `pptx`, `lean-rea`, `domain-modeling`) when the task matches them.
+- **Planning:** `brainstorming` before creative or non-trivial new work; `grilling` to stress-test a plan, decision, or idea; `domain-modeling` for terminology, `GLOSSARY.md`, or ADRs.
+- **Code:** `karpathy-guidelines` before writing, reviewing, or refactoring code; `tdd` for test-first work; `code-review` before reviewing changes; `lean-rea` for reverse engineering software or binaries.
+- **UI:** `frontend-design` when building or reshaping UI; `dashboard-design` for dashboards, stats pages, and other data-heavy screens (web or SwiftUI); `web-design-guidelines` when reviewing or auditing UI, UX, and accessibility.
+- **Writing:** `stop-slop` when drafting, editing, or reviewing prose; `simplified-technical-english` when the user asks for simple, clear technical writing or mentions STE or ASD-STE100.
+- **Files and systems:** `pdf` for PDFs; `pptx` for presentations; `gcloud` before any gcloud CLI command, plan, or question; `opencode` for OpenCode questions, config, or troubleshooting; `report` for OpenCode bug reports.
+- **Explicitly requested only:** `caveman` (until "stop caveman" or "normal mode"); `git-commit` when asked to commit; hidden skills `grill-with-docs`, `improve-codebase-architecture`, and `thermo-nuclear-code-quality-review` only when the user names them.
 - Use `find-skills` when a needed capability is missing. Do not install skills, tools, or MCP servers unless asked.
 
 ## Implementation
 
-- Delegate complex or parallelizable work to specialized subagents when it helps.
 - Keep edits scoped; avoid drive-by refactors and unrelated formatting changes.
 - Do not add dependencies, generated files, or documentation unless asked or clearly required.
 
@@ -53,6 +56,13 @@
 - If the project has no checks, validate syntax/config with the appropriate parser and state what could not be verified.
 - Use the `code-reviewer` subagent for a second pass on non-trivial diffs when useful.
 - Never claim success without evidence. In the final response, summarize what changed, where, and how it was verified.
+
+## Handoff
+
+- End every task — completed, blocked, or waiting on the user — with a short **Next step** section saying what the user should do next.
+- Be concrete: give exact commands to run, files to review, or the decision/approval/input needed. Avoid vague closers like "let me know if you need anything else."
+- If the user does not need to do anything, say so explicitly (for example, "No action needed; ready for your next task."). Never leave the next step implicit.
+- Do not hand off work you can do yourself; user actions are for things that need their approval, credentials, or a decision.
 
 ## Safety
 
